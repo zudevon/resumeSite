@@ -1,66 +1,58 @@
-# DeVon Rasch — Résumé Arcade
+# DeVon Rasch — Lumen Hollow
 
-A Pokémon-Blue-inspired résumé: a small top-down town where every building is a chapter of the résumé. Built with vanilla JavaScript and Canvas; no frameworks, no build step, no dependencies.
+A walkable 3D résumé. Lumen Hollow is a small plaza with ten buildings, and every building is a chapter of the résumé. Walk up to a building, press E, and read its board — or simply step close to the board and the content opens on screen, no camera aiming required.
 
-## Play
+The whole experience is one self-contained HTML file with Three.js inlined. No frameworks, no build step, no external runtime dependencies.
 
-- **Arrow keys / WASD** — walk
-- **Enter / Space / Z** — interact
-- **Esc / X** — back
-- **M** — town map
-- **Q** — toggle sound
+**Live:** https://zudevon.github.io/resumeSite/
 
-Walk into a building's door to enter. Inside, talk to the guide or read a prop to open that section.
+## Controls
 
-Two girls on scooters patrol the paths — stand in their way to stop them, then press Enter to talk. The dirt patch beside your house has a memorial; press Enter to read it.
+- **WASD / arrow keys** — walk
+- **Shift** — sprint
+- **Space** — jump
+- **Drag** — turn the camera
+- **E / Enter** — enter a building, or talk to a scooter girl
+- **Esc** — leave the building
+- **Touch** — stick to move, Enter to interact, Jump to hop
 
-The **town map** opens with `M` (or the MAP button in the top bar) and numbers every building. **Standard Résumé** is always available in the top bar.
+Progress (“Explored X / 10”) is remembered in `localStorage`.
 
-## Local preview
+## What's inside
 
-```bash
-python3 -m http.server 8765
-# open http://localhost:8765
-```
+- **Ten buildings** around a fountain courtyard: Résumé Hall, Apple, SciPlay, Saatva, AT&T, Huston-Tillotson, Eastern University, Freelance Studio, Project Workshop, and the Post Office.
+- **Themed interiors** — a reception lobby, an ML server room, an arcade, a mattress showroom, a telecom ops room, a math classroom, a library, a design studio, a workshop, and a mail counter.
+- **Reading boards** across from every door, with dates, résumé bullets, and tag chips. Approach the board and a parchment panel fades in with the same information, including links.
+- **Professors** in both university rooms, standing at the board with a pointer stick.
+- **Scooter girls** — Nezuko and the cat girl from the original arcade — circling the fountain; walk up and press E to chat.
+- **Exterior detail** for every building: lanterns, awnings, campus banners, rooftop dishes, porches, parcels, and more.
 
-Opening `index.html` directly also works, because the site uses classic scripts rather than ES modules.
+## The previous 2D arcade
 
-## Content
+The Pokémon-style top-down arcade is preserved at **`arcade-2d.html`**. It still runs on the content in `js/data.js` and the `js/*.js` engine, and links back to the 3D town.
 
-All résumé copy lives in `js/data.js`. That is the single source of truth for the game panels, the standard résumé view, and the printable version. Updating content there updates every view.
+## Editing résumé copy
 
-- `world.buildings` maps each building to a résumé section and door tile.
-- `world.npcs` defines the two scooter girls, their patrol routes, and their dialogue.
-- `world.memorial` is the tombstone text.
-- `collegiate.projects`, `collegiate.coursework`, and `collegiate.activities` are ready for more content.
-- `ai.work` and `ai.stack` drive the Lab.
+The 3D page's content lives in the `DATA` array at the top of the inline script in `index.html`. Each entry drives the building's sign, exterior color, interior theme, board texture, and reading panel. The 2D arcade keeps its own copy in `js/data.js`.
 
 ## Deploy
 
-This repo is served by GitHub Pages from the `master` branch root.
+GitHub Pages serves from the `master` branch root. Push to `master` and Pages rebuilds automatically — no Actions, no build step.
 
-- New arcade: `https://zudevon.github.io/resumeSite/`
+- Main 3D town: `https://zudevon.github.io/resumeSite/`
+- Previous 2D arcade: `https://zudevon.github.io/resumeSite/arcade-2d.html`
 - Archived original site: `https://zudevon.github.io/resumeSite/classic/`
-
-Push to `master` and Pages rebuilds automatically. No Actions, no build step.
-
-`pre-arcade` is a git tag pointing at the original site before the arcade migration.
 
 ## Structure
 
 ```
-index.html          game shell
-css/style.css       palette, console shell, panels, print styles
-js/data.js          résumé content (single source of truth)
-js/art.js           original pixel art, drawn procedurally
-js/engine.js        maps, movement, collision, camera
-js/ui.js            dialogue, panels, standard résumé, sound, routing
-js/main.js          boot + wiring
-classic/            archived original résumé site
+index.html         3D town — single self-contained file (résumé copy in the DATA array)
+arcade-2d.html     previous 2D arcade shell
+css/style.css      2D palette, console shell, panels, print styles
+js/data.js         2D résumé content (single source of truth for the 2D arcade)
+js/art.js          original pixel art, drawn procedurally
+js/engine.js       2D maps, movement, collision, camera
+js/ui.js           2D dialogue, panels, standard résumé, sound, routing
+js/main.js         2D boot + wiring
+classic/           archived original résumé site
 ```
-
-## Notes
-
-- Original pixel art only. No Nintendo sprites, logos, or assets.
-- This is a personal homage and is not affiliated with Nintendo.
-- Phone number intentionally omitted; use email, LinkedIn, or GitHub.

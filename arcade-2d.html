@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DeVon Rasch — a Pokémon-style résumé arcade. A trainer's journey through data, AI, and a decade of engineering.">
+  <meta name="theme-color" content="#08111f">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:title" content="DeVon Rasch — Résumé Arcade">
+  <meta property="og:description" content="A Pokémon-style résumé: walk through a small pixel town, enter each building, and read the story.">
+  <meta property="og:type" content="website">
+  <title>DeVon Rasch — Résumé Arcade</title>
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23061426'/><circle cx='8' cy='8' r='6' fill='%232b6fa8'/><path d='M2 8h12' stroke='%23061426' stroke-width='2'/><circle cx='8' cy='8' r='2' fill='%23d9f2ff' stroke='%23061426'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ───────────────────────── top bar ───────────────────────── -->
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot" aria-hidden="true"></span> DEVON'S RÉSUMÉ</div>
+    <div class="top-actions">
+      <a href="index.html" class="pixel-btn tiny" id="town3dBtn">3D TOWN</a>
+      <button id="soundBtn" class="pixel-btn tiny" aria-pressed="false">SOUND: OFF</button>
+      <button id="mapBtn" class="pixel-btn tiny" aria-pressed="false">MAP (M)</button>
+      <a href="#resume" class="pixel-btn tiny" id="resumeBtn">STANDARD RÉSUMÉ</a>
+    </div>
+  </header>
+
+  <!-- ───────────────────────── game console ───────────────────────── -->
+  <main class="console-wrap">
+    <div class="console">
+      <div id="screen" class="screen">
+        <canvas id="game" width="160" height="144" role="img"
+          aria-label="Top-down pixel-art map of Pallet Town. Walk with the arrow keys and press Enter to enter a building."></canvas>
+        <div class="scanlines" aria-hidden="true"></div>
+
+        <!-- location + interaction prompt -->
+        <div id="locationTag" class="location-tag">PALLET TOWN</div>
+        <div id="promptTag" class="prompt-tag" hidden>ENTER</div>
+
+        <!-- title screen -->
+        <div id="titleScreen" class="title-screen">
+          <div class="title-inner">
+            <p class="title-kicker">DEVON RASCH · M.S.</p>
+            <h1 class="title-logo">RÉSUMÉ</h1>
+            <p class="title-sub">A TRAINER'S JOURNEY<br>THROUGH DATA &amp; AI</p>
+            <button id="startBtn" class="pixel-btn big">PRESS START</button>
+            <p class="title-hint">ARROWS / WASD TO MOVE · ENTER TO INTERACT · M FOR MAP</p>
+            <a href="#resume" class="title-link" id="titleResumeLink">SKIP TO STANDARD RÉSUMÉ &gt;&gt;</a>
+          </div>
+        </div>
+
+        <!-- dialogue -->
+        <div id="dialogue" class="dialogue" hidden aria-live="polite">
+          <div id="dialogueName" class="dialogue-name">PROFESSOR</div>
+          <p id="dialogueText" class="dialogue-text"></p>
+          <span class="dialogue-next" aria-hidden="true"></span>
+        </div>
+
+        <!-- section panel -->
+        <div id="panel" class="panel" hidden role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+          <div class="panel-head">
+            <div>
+              <div id="panelKicker" class="panel-kicker">BUILDING 01</div>
+              <h2 id="panelTitle" class="panel-title">TRAINER CARD</h2>
+            </div>
+            <button id="panelClose" class="pixel-btn small" aria-label="Close panel">X</button>
+          </div>
+          <div id="panelBody" class="panel-body"></div>
+          <div class="panel-foot">
+            <span>B / ESC - BACK</span>
+            <button id="panelResumeBtn" class="link-btn">STANDARD RÉSUMÉ &gt;&gt;</button>
+          </div>
+        </div>
+
+        <!-- town map -->
+        <div id="townMap" class="town-map" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+          <div class="map-head">
+            <div>
+              <div class="map-kicker">PALLET TOWN</div>
+              <h2 id="mapTitle" class="map-title">TOWN MAP</h2>
+            </div>
+            <button id="mapClose" class="pixel-btn small" aria-label="Close map">X</button>
+          </div>
+          <div class="map-body">
+            <canvas id="mapCanvas" width="192" height="168" aria-label="Map of Pallet Town with numbered buildings"></canvas>
+            <div id="mapLegend" class="map-legend"></div>
+          </div>
+          <div class="map-foot">
+            <span>M / ESC - CLOSE</span>
+            <span>NUMBERED BUILDINGS</span>
+          </div>
+        </div>
+
+        <!-- fade transition -->
+        <div id="fade" class="fade" aria-hidden="true"></div>
+      </div>
+
+      <div class="bezel-label">DEVON BOY <span>DOT MATRIX WITH STEREO SOUND</span></div>
+    </div>
+
+    <!-- touch controls -->
+    <div id="touch" class="touch" aria-label="Touch controls">
+      <div class="dpad">
+        <button class="tbtn up" data-dir="up" aria-label="Up">▲</button>
+        <button class="tbtn left" data-dir="left" aria-label="Left">◀</button>
+        <button class="tbtn right" data-dir="right" aria-label="Right">▶</button>
+        <button class="tbtn down" data-dir="down" aria-label="Down">▼</button>
+      </div>
+      <div class="ab">
+        <button class="tbtn round" data-action="b" aria-label="B / back">B</button>
+        <button class="tbtn round" data-action="a" aria-label="A / interact">A</button>
+      </div>
+    </div>
+
+    <p class="key-hint">ARROWS / WASD — MOVE · ENTER / SPACE — INTERACT · ESC — BACK · M — MAP · Q — SOUND</p>
+  </main>
+
+  <footer class="site-foot">
+    <span>A personal homage. Original pixel art. Not affiliated with Nintendo.</span>
+    <a href="#resume">Standard résumé</a>
+  </footer>
+
+  <!-- ───────────────────────── standard résumé ───────────────────────── -->
+  <section id="standardResume" class="standard-resume" hidden aria-label="Standard résumé">
+    <div class="resume-topbar">
+      <a href="#" id="backToArcade" class="pixel-btn tiny">&lt;- BACK TO THE ARCADE</a>
+      <button id="printBtn" class="pixel-btn tiny">PRINT / SAVE PDF</button>
+    </div>
+    <div id="resumeContent" class="resume-content"></div>
+  </section>
+
+  <!-- ───────────────────────── no-JS fallback ───────────────────────── -->
+  <noscript>
+    <div class="noscript-card">
+      <h1>DeVon Rasch, M.S.</h1>
+      <p><strong>Data &amp; AI Engineer</strong> — Machine Learning Systems · Data Platforms · LLM Applications</p>
+      <p>Hutto, TX · <a href="mailto:devonrasch@gmail.com">devonrasch@gmail.com</a> ·
+        <a href="https://www.linkedin.com/in/devonrasch/">LinkedIn</a> ·
+        <a href="https://github.com/zudevon">GitHub</a></p>
+      <p>Data &amp; AI engineer with 10 years of experience across gaming, consumer tech, telecom, and pharma.
+        Scaled production anomaly detection to 300+ pipelines at Apple, delivered $7M in storage savings at SciPlay,
+        and now builds agentic-AI and LLM systems for consulting clients.</p>
+      <p>This interactive résumé needs JavaScript. The standard résumé is available at
+        <a href="classic/">the classic site</a> in the meantime.</p>
+    </div>
+  </noscript>
+
+  <script src="js/data.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

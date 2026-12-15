@@ -43,10 +43,10 @@ window.RESUME_DATA = {
 
   experience: [
     {
-      role: "Independent Consultant — Data & AI Engineering",
+      role: "Independent Consultant — Forward Deployment Engineer",
       org: "Freelance",
       meta: "Remote",
-      dates: "June 2025 – Present",
+      dates: "June 2026 – Present",
       bullets: [
         "Deliver agentic AI and data engineering solutions for commercial clients: multi-step agent workflows, MCP tool servers, and retrieval pipelines over private company data.",
         "Architecting a “Company Brain” knowledge system that pipelines meeting transcripts and Notion/Google Docs content into a Supabase vector database for natural-language retrieval.",
@@ -57,7 +57,7 @@ window.RESUME_DATA = {
       role: "Data Engineer II / AI Engineer",
       org: "SciPlay (a Light & Wonder studio)",
       meta: "Austin, TX",
-      dates: "2023 – 2025",
+      dates: "January 2023 – May 2026",
       bullets: [
         "Built and onboarded 15+ beta/dev/prod streaming and batch pipelines in Databricks, applying bronze/silver/gold medallion tiering across terabytes of daily gaming telemetry.",
         "Piloted MVP MLOps tooling in MLflow, experiment-tracking fitted models and wiring them into downstream data pipelines.",
@@ -70,7 +70,7 @@ window.RESUME_DATA = {
       role: "Machine Learning Engineer",
       org: "Apple (contract)",
       meta: "Remote",
-      dates: "2022 – 2024",
+      dates: "April 2022 – September 2024",
       bullets: [
         "Scaled a real-time anomaly-detection platform from 5 to 300+ pipelines (1,500+ metrics), cutting processing time from 15 to 3 minutes.",
         "Productionized ensemble unsupervised models on Kubernetes with configuration-driven pods, raising onboarding capacity to 40+ pipelines per week.",
@@ -81,7 +81,7 @@ window.RESUME_DATA = {
       role: "Full Stack Engineer",
       org: "AT&T (contract)",
       meta: "Remote",
-      dates: "2021 – 2022",
+      dates: "January 2021 – April 2022",
       bullets: [
         "Led development of Northstar, a full-stack data-consolidation application unifying disparate telecom sources into a governed system of record.",
         "Built Python ingestion pipelines and React interfaces for network-topology visualization and data labeling."
@@ -91,7 +91,7 @@ window.RESUME_DATA = {
       role: "Data Engineer",
       org: "Saatva",
       meta: "Remote",
-      dates: "2021 – 2022",
+      dates: "June 2021 – July 2022",
       bullets: [
         "Engineered PySpark ETL pipelines integrating Facebook, Twitter, and Snapchat ad data into AWS Athena with hourly refresh via AWS Glue."
       ]
@@ -100,7 +100,7 @@ window.RESUME_DATA = {
       role: "Data Scientist",
       org: "Degree Analytics (now CampusIQ)",
       meta: "Austin, TX",
-      dates: "2019 – 2020",
+      dates: "October 2019 – December 2020",
       bullets: [
         "Built IoT pipelines and forecasting datasets modeling campus facility utilization, informing classroom consolidation and cohort scheduling.",
         "Delivered AWS ETL processes and QuickSight dashboards for cohort analysis and observability."
@@ -110,7 +110,7 @@ window.RESUME_DATA = {
       role: "Associate Technologist (RPA → Innovation Team)",
       org: "Merck",
       meta: "Remote",
-      dates: "2018 – 2019",
+      dates: "October 2018 – October 2019",
       bullets: [
         "Automated SAP discount verification, generating $250K+ in savings within six weeks.",
         "Rebuilt an OCR pipeline that replaced a five-FTE manual process with 1–2 hour turnaround; shipped a company-wide Rasa onboarding chatbot integrated with SharePoint."
@@ -192,7 +192,7 @@ window.RESUME_DATA = {
         role: "Agentic AI & the “Company Brain”",
         org: "Independent Consultant",
         meta: "Remote",
-        dates: "2025 – Present",
+        dates: "June 2026 – Present",
         bullets: [
           "Designed multi-step agent workflows, MCP tool servers, and retrieval pipelines over private company data.",
           "Architecting a knowledge system that pipelines meeting transcripts and Notion/Google Docs content into a Supabase vector database for natural-language retrieval.",
@@ -203,7 +203,7 @@ window.RESUME_DATA = {
         role: "LLM Agents & Vector Search",
         org: "SciPlay (a Light & Wonder studio)",
         meta: "Austin, TX",
-        dates: "2023 – 2025",
+        dates: "January 2023 – May 2026",
         bullets: [
           "Architected LLM-powered agents and RAG systems, including a vector-database incident-triage interface integrating Jira and campaign data.",
           "Piloted MLOps tooling in MLflow and wired experiment-tracked models into downstream data pipelines.",
