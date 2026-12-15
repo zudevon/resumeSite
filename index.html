@@ -229,10 +229,10 @@
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const SKY = 0x9fc4df;
+  const SKY = 0xd5e5f0; // hazy horizon colour, matched by the gradient sky
   scene.background = new THREE.Color(SKY);
-  scene.fog = new THREE.Fog(SKY, 52, 118);
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+  scene.fog = new THREE.Fog(SKY, 60, 430);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 800);
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
@@ -285,6 +285,19 @@
       g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3);
     }
   }, null);
+  // Gradient sky: deeper blue overhead fading into the hazy horizon the city
+  // sits in. Equirectangular, so it reads correctly wherever the camera turns.
+  const skyTex = canvasTex(32, 512, (g, w, h) => {
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#69a4d4');
+    grad.addColorStop(0.38, '#95bedd');
+    grad.addColorStop(0.5, '#d5e5f0');
+    grad.addColorStop(0.72, '#c4d2db');
+    grad.addColorStop(1, '#9aa6ad');
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  }, null);
+  skyTex.mapping = THREE.EquirectangularReflectionMapping;
+  scene.background = skyTex;
   function wallTex(wall, trim) {
     return canvasTex(256, 256, (g) => {
       g.fillStyle = wall; g.fillRect(0, 0, 256, 256);
@@ -391,9 +404,31 @@
 
   // ---------- Town ground, paths and fountain ----------
   const outsideObs = [];
+  // Lawn runs out to the horizon under everything else.
+  const grassTex = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#708a5b'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5200; i++) {
+      const v = 90 + Math.random() * 60 | 0;
+      g.fillStyle = `rgba(${v - 20},${v + 26},${v - 40},0.5)`;
+      g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 3);
+    }
+  }, [220, 220]);
+  const lawn = new THREE.Mesh(
+    new THREE.PlaneGeometry(1000, 1000),
+    new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1 })
+  );
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.y = -0.05;
+  lawn.receiveShadow = true;
+  scene.add(lawn);
+
+  // Stone plaza sits on the lawn; the neighbourhood grows around it.
+  const plazaTex = limeTex.clone();
+  plazaTex.repeat.set(12, 12);
+  plazaTex.needsUpdate = true;
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(160, 160),
-    new THREE.MeshStandardMaterial({ map: limeTex, roughness: .95 })
+    new THREE.CircleGeometry(24.5, 72),
+    new THREE.MeshStandardMaterial({ map: plazaTex, roughness: .95 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -1038,6 +1073,230 @@
   }
   DATA.forEach((s, i) => interiors.push(makeInterior(s, i)));
 
+  // ---------- Background: neighbourhood ring and distant city ----------
+  // Scenery only: shared geometry/materials, no shadow casting, and collision
+  // circles just for the pieces the player can actually reach.
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const houseWallMats = ['#f1e8d6', '#dfe8ea', '#eadfc9', '#cfd9c4', '#f0dcd5', '#dbe3ef', '#efe4c4']
+    .map(c => stdMat(c, { roughness: .92 }));
+  const houseRoofMats = [0x57483c, 0x46525c, 0x6a4032, 0x3f4a44].map(c => stdMat(c, { roughness: .95 }));
+  const houseTrim = stdMat(0xf7f4ec, { roughness: .9 });
+  const houseDoor = stdMat(0x5a3a24, { roughness: .8 });
+  const windowLit = stdMat(0x2b3d50, { emissive: 0xffd27a, emissiveIntensity: .35 });
+  const windowDark = stdMat(0x2b3d50, { roughness: .35, metalness: .2 });
+  const yardConcrete = stdMat(0xb9b2a4, { roughness: .95 });
+
+  const fenceTex = canvasTex(128, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#f4efe2';
+    for (let x = 2; x < w; x += 18) {
+      g.fillRect(x, 8, 8, 54);
+      g.beginPath(); g.moveTo(x, 8); g.lineTo(x + 4, 1); g.lineTo(x + 8, 8); g.fill();
+    }
+    g.fillRect(0, 30, w, 6);
+  }, null);
+  fenceTex.wrapS = THREE.RepeatWrapping;
+  fenceTex.repeat.set(2, 1);
+  const fenceMat = new THREE.MeshStandardMaterial({ map: fenceTex, transparent: true, alphaTest: .45, side: THREE.DoubleSide, roughness: .9 });
+
+  const noTreeZones = [];
+
+  function makeHouse(x, z, ry, k, idx) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = ry;
+    g.scale.setScalar(k);
+    scene.add(g);
+    const add = (geo, mat, px, py, pz) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(px, py, pz);
+      m.castShadow = false; m.receiveShadow = true;
+      g.add(m);
+      return m;
+    };
+    const wall = houseWallMats[idx % houseWallMats.length];
+    const roof = houseRoofMats[idx % houseRoofMats.length];
+
+    // Body, skirt, hip roof, chimney
+    add(unitBox, wall, 0, 1.35, 0).scale.set(4.2, 2.7, 3.5);
+    add(unitBox, houseTrim, 0, 0.09, 0).scale.set(4.5, 0.18, 3.8);
+    const roofMesh = add(new THREE.ConeGeometry(1, 1, 4), roof, 0, 3.32, 0);
+    roofMesh.scale.set(3.45, 1.55, 2.9);
+    roofMesh.rotation.y = Math.PI / 4;
+    add(unitBox, houseRoofMats[(idx + 1) % houseRoofMats.length], 1.05, 3.0, -0.55).scale.set(0.45, 1.2, 0.45);
+
+    // Door and two front windows
+    add(new THREE.PlaneGeometry(0.85, 1.85), houseDoor, 0, 0.95, 1.765);
+    add(unitBox, houseTrim, 0, 2.0, 1.74).scale.set(1.06, 0.12, 0.08);
+    for (const wx of [-1.45, 1.45]) {
+      add(unitBox, houseTrim, wx, 1.5, 1.735).scale.set(1.12, 1.12, 0.06);
+      add(new THREE.PlaneGeometry(1.0, 1.0), idx % 2 ? windowDark : windowLit, wx, 1.5, 1.77);
+    }
+
+    // Porch, posts, steps, front walk, mailbox, picket fence
+    add(unitBox, yardConcrete, 0, 0.12, 2.3).scale.set(2.6, 0.18, 1.4);
+    for (const px of [-1.1, 1.1]) add(unitBox, houseTrim, px, 1.2, 2.85).scale.set(0.12, 2.2, 0.12);
+    add(unitBox, roof, 0, 2.35, 2.45).scale.set(2.9, 0.14, 1.75);
+    add(unitBox, yardConcrete, 0, 0.08, 3.05).scale.set(1.2, 0.14, 0.5);
+    const walk = add(new THREE.PlaneGeometry(1.0, 4.2), yardConcrete, 0, 0.03, 4.5);
+    walk.rotation.x = -Math.PI / 2;
+    add(unitBox, houseTrim, 1.55, 0.45, 4.6).scale.set(0.08, 0.9, 0.08);
+    add(unitBox, stdMat(0x6b4a2b), 1.55, 0.95, 4.6).scale.set(0.3, 0.2, 0.45);
+    for (const fx of [-2.05, 2.05]) add(new THREE.PlaneGeometry(2.7, 0.72), fenceMat, fx, 0.36, 5.0);
+
+    // Collision: body, plus the two fence runs (a gate stays open in the middle).
+    outsideObs.push({ x, z, r: 2.55 * k });
+    for (const fx of [-2.75, -1.35, 1.35, 2.75]) {
+      const wx = x + Math.cos(ry) * fx + Math.sin(ry) * 5.0;
+      const wz = z - Math.sin(ry) * fx + Math.cos(ry) * 5.0;
+      outsideObs.push({ x: wx, z: wz, r: 0.85 * k });
+    }
+    noTreeZones.push({ x, z, r: 6.2 * k });
+  }
+
+  // Cottage-sized homes in the gaps between the ten career buildings.
+  const gapAngle = Math.PI * 2 / 10;
+  for (let i = 0; i < 10; i++) {
+    const a = (i + 0.5) * gapAngle;
+    if (Math.abs(Math.cos(a)) < 0.02) continue; // keep the east-west avenue clear
+    const r = 31 + (i % 3) * 0.7;
+    const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    makeHouse(x, z, Math.atan2(-x, -z), 0.92 + (i % 4) * 0.04, i);
+  }
+
+  // Larger homes facing the loop road further out.
+  for (let i = 0; i < 12; i++) {
+    const a = (i + 0.5) * (Math.PI * 2 / 12);
+    const r = 51 + (i % 3) * 2.2;
+    const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    makeHouse(x, z, Math.atan2(-x, -z), 1.05 + (i % 3) * 0.07, i + 10);
+  }
+
+  // Loop road, sidewalks, and dashed centre line.
+  function flatRing(rIn, rOut, y, color, rough = 1) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(rIn, rOut, 128), stdMat(color, { roughness: rough }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = y;
+    m.receiveShadow = true;
+    scene.add(m);
+    return m;
+  }
+  flatRing(37.8, 43.0, 0.015, 0x4a4e56, .95);
+  flatRing(36.4, 37.8, 0.012, 0xb7b0a2);
+  flatRing(43.0, 44.6, 0.012, 0xb7b0a2);
+  const dashGeo = new THREE.BoxGeometry(0.9, 0.02, 0.18);
+  const dashMat = new THREE.MeshBasicMaterial({ color: 0xe8e0cc });
+  const dashes = new THREE.InstancedMesh(dashGeo, dashMat, 40);
+  const dashDummy = new THREE.Object3D();
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * Math.PI * 2;
+    dashDummy.position.set(Math.cos(a) * 40.4, 0.035, Math.sin(a) * 40.4);
+    dashDummy.rotation.set(0, -(a + Math.PI / 2), 0);
+    dashDummy.updateMatrix();
+    dashes.setMatrixAt(i, dashDummy.matrix);
+  }
+  scene.add(dashes);
+
+  // Street lamps around the loop.
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const x = Math.cos(a) * 43.5, z = Math.sin(a) * 43.5;
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    scene.add(g);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 3.4, 8), propMetal);
+    pole.position.y = 1.7; pole.castShadow = false; g.add(pole);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.08), propMetal);
+    arm.position.set(-0.35, 3.35, 0); g.add(arm);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, 0.35), propGlow);
+    head.position.set(-0.8, 3.22, 0); g.add(head);
+    outsideObs.push({ x, z, r: 0.35 });
+  }
+
+  // A few parked cars on the loop.
+  const wheelGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.24, 10);
+  const wheelMat = stdMat(0x1c1f24, { roughness: .9 });
+  const carCols = [0x9a3b34, 0x315f8a, 0xd8c9a8, 0x3f6b4a];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 5;
+    const x = Math.cos(a) * 40.2, z = Math.sin(a) * 40.2;
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = -a + (i % 2 ? Math.PI : 0);
+    scene.add(g);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.5, 3.4), stdMat(carCols[i], { roughness: .35, metalness: .35 }));
+    body.position.y = 0.55; body.castShadow = false; g.add(body);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.5, 1.7), stdMat(0xd7e2e8, { roughness: .2, metalness: .3 }));
+    cabin.position.set(0, 1.02, -0.15); g.add(cabin);
+    for (const wx of [-0.78, 0.78]) for (const wz of [-1.1, 1.1]) {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(wx, 0.28, wz);
+      g.add(w);
+    }
+    outsideObs.push({ x, z, r: 1.9 });
+  }
+
+  // Muted treeline filling the midground between the homes and the city.
+  const farTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.45, 4, 6), new THREE.MeshStandardMaterial({ color: 0x5d4a35, roughness: 1 }), 130);
+  const farLeaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.6, 0), new THREE.MeshStandardMaterial({ color: 0x4c6b45, roughness: 1, flatShading: true }), 130);
+  const farDummy = new THREE.Object3D();
+  for (let i = 0; i < 130; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const rad = 72 + Math.random() * 150;
+    const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+    const k = 0.8 + Math.random() * 0.7;
+    farDummy.rotation.y = Math.random() * Math.PI;
+    farDummy.position.set(x, 2 * k, z);
+    farDummy.scale.setScalar(k);
+    farDummy.updateMatrix();
+    farTrunks.setMatrixAt(i, farDummy.matrix);
+    farDummy.position.set(x, 5.2 * k, z);
+    farDummy.updateMatrix();
+    farLeaves.setMatrixAt(i, farDummy.matrix);
+  }
+  scene.add(farTrunks, farLeaves);
+
+  // Distant skyline: two hazy layers of blocky towers with lit windows.
+  const cityWinTex = canvasTex(64, 128, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+    for (let y = 6; y < h - 4; y += 12) for (let x = 5; x < w - 4; x += 11) {
+      g.fillStyle = Math.random() < 0.33 ? '#fff6d9' : '#8b98a5';
+      g.fillRect(x, y, 6, 6);
+    }
+  }, null);
+  const cityMats = [0x546b80, 0x485f74, 0x637a8f].map(c => new THREE.MeshBasicMaterial({ map: cityWinTex, color: c, fog: true }));
+  const cityAntennaMat = new THREE.MeshBasicMaterial({ color: 0x7e8f9f, fog: true });
+  const city = new THREE.Group();
+  scene.add(city);
+  function cityBlock(a, radius, w, d, h, mat) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.position.set(Math.cos(a) * radius, h / 2, Math.sin(a) * radius);
+    m.scale.set(w, h, d);
+    m.rotation.y = Math.random() * Math.PI;
+    city.add(m);
+    return m;
+  }
+  // Low-rise edge, mid-rise ring, and taller towers on the horizon.
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * Math.PI * 2 + Math.random() * 0.08;
+    cityBlock(a, 215 + Math.random() * 85, 10 + Math.random() * 16, 8 + Math.random() * 14, 8 + Math.random() * 16, cityMats[(i + 2) % 3]);
+  }
+  for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2 + (Math.random() - 0.5) * 0.05;
+    cityBlock(a, 260 + Math.random() * 80, 8 + Math.random() * 16, 8 + Math.random() * 16, 20 + Math.random() * 50, cityMats[i % 3]);
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + 0.12;
+    const h = 70 + Math.random() * 35;
+    const m = cityBlock(a, 340 + Math.random() * 70, 10 + Math.random() * 10, 10 + Math.random() * 10, h, cityMats[(i + 1) % 3]);
+    if (i % 2 === 0) {
+      const aerial = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 14, 6), cityAntennaMat);
+      aerial.position.set(m.position.x, h + 7, m.position.z);
+      city.add(aerial);
+    }
+  }
+
   // ---------- Trees in stone planters, and clouds ----------
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 1 });
   const leafMats = [0x3f7d3a, 0x4d8f3f, 0x2f6b3a].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .9, flatShading: true }));
@@ -1051,8 +1310,15 @@
   while (placed < 78 && tries < 4000) {
     tries++;
     const x = (Math.random() - 0.5) * TREE_FIELD, z = (Math.random() - 0.5) * TREE_FIELD;
-    if (Math.hypot(x, z) < 22) continue;
-    if (Math.abs(x) < 5 || Math.abs(z) < 5) continue;
+    const rad = Math.hypot(x, z);
+    if (rad < 27) continue;                           // plaza and career buildings
+    if (rad > 36.4 && rad < 44.6) continue;           // loop road and sidewalks
+    if (Math.abs(x) < 5 || Math.abs(z) < 5) continue; // radial avenues
+    let blocked = false;
+    for (const zn of noTreeZones) {
+      if (Math.hypot(x - zn.x, z - zn.z) < zn.r) { blocked = true; break; }
+    }
+    if (blocked) continue;
     const t = new THREE.Group();
     t.position.set(x, 0, z);
     t.scale.setScalar(0.8 + Math.random() * 0.6);
@@ -1080,7 +1346,7 @@
       p.position.set(k * 3.2 - 4, Math.random() * 1.2, Math.random() * 2);
       c.add(p);
     }
-    c.position.set((Math.random() - 0.5) * 150, 42 + Math.random() * 8, (Math.random() - 0.5) * 150);
+    c.position.set((Math.random() - 0.5) * 260, 58 + Math.random() * 14, (Math.random() - 0.5) * 260);
     scene.add(c);
     clouds.push(c);
   }
@@ -1413,6 +1679,13 @@
     }
     player.position.x = Math.max(-WORLD, Math.min(WORLD, player.position.x));
     player.position.z = Math.max(-WORLD, Math.min(WORLD, player.position.z));
+    // Circular edge: the neighbourhood stays scenery, the street stays walkable.
+    const rad = Math.hypot(player.position.x, player.position.z);
+    if (rad > WORLD) {
+      const s = WORLD / rad;
+      player.position.x *= s;
+      player.position.z *= s;
+    }
     for (const o of outsideObs) {
       let dx = player.position.x - o.x, dz = player.position.z - o.z;
       const d = Math.hypot(dx, dz);
@@ -1515,7 +1788,7 @@
     ringMat.opacity = 0.45 + 0.3 * Math.sin(t * 3);
     for (const c of clouds) {
       c.position.x += dt * 1.6;
-      if (c.position.x > 95) c.position.x = -95;
+      if (c.position.x > 140) c.position.x = -140;
     }
     updateGirls(dt, t);
     updateWaterfall(t);

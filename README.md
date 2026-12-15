@@ -25,6 +25,7 @@ Progress (“Explored X / 10”) is remembered in `localStorage`.
 - **Reading boards** across from every door, with dates, résumé bullets, and tag chips. Approach the board and a parchment panel fades in with the same information, including links.
 - **Professors** in both university rooms, standing at the board with a pointer stick.
 - **Scooter girls** — Nezuko and the cat girl from the original arcade — circling the fountain; walk up and press E to chat.
+- **Neighbourhood backdrop** — cottages with picket fences and porches, a loop road with sidewalks, street lamps, parked cars, and a tree-lined midground, all surrounded by a hazy city skyline in the distance.
 - **Exterior detail** for every building: lanterns, awnings, campus banners, rooftop dishes, porches, parcels, and more.
 
 ## The previous 2D arcade
