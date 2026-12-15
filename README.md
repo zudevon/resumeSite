@@ -24,7 +24,9 @@ Progress (“Explored X / 10”) is remembered in `localStorage`.
 - **Themed interiors** — a reception lobby, an ML server room, an arcade, a mattress showroom, a telecom ops room, a math classroom, a library, a design studio, a workshop, and a mail counter.
 - **Reading boards** across from every door, with dates, résumé bullets, and tag chips. Approach the board and a parchment panel fades in with the same information, including links.
 - **Professors** in both university rooms, standing at the board with a pointer stick.
-- **Scooter girls** — Nezuko and the cat girl from the original arcade — circling the fountain; walk up and press E to chat.
+- **Scooter girls** — DeVon's daughters, Nezuko and the cat girl, riding around the fountain; walk up and press E to chat.
+- **Tour guide** — a suited host by the fountain who introduces the neighbourhood, explains that the whole town is the résumé, and points out where each chapter lives.
+- **Pug** — a small fawn pug who trots aimlessly around the fountain courtyard, sniffing and wandering.
 - **Neighbourhood backdrop** — cottages with picket fences and porches, a loop road with sidewalks, street lamps, parked cars, and a tree-lined midground, all surrounded by a hazy city skyline in the distance.
 - **Exterior detail** for every building: lanterns, awnings, campus banners, rooftop dishes, porches, parcels, and more.
 
