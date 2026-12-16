@@ -881,13 +881,6 @@ window.UI = (function () {
       els.dialogue.addEventListener("click", function () { advanceDialogue(); });
     }
 
-    if (els.backToArcade) {
-      els.backToArcade.addEventListener("click", function (e) {
-        e.preventDefault();
-        hideResume();
-      });
-    }
-
     if (els.printBtn) {
       els.printBtn.addEventListener("click", function () { window.print(); });
     }
