@@ -29,8 +29,8 @@ Progress (“Explored X / 10”) is remembered in `localStorage`.
 
 ## What's inside
 
-- **Ten buildings** around a fountain courtyard: Résumé Hall, Apple, SciPlay, Saatva, AT&T, Huston-Tillotson, Eastern University, Freelance Studio, Project Workshop, and the Post Office.
-- **Themed interiors** — a reception lobby, an ML server room, an arcade, a mattress showroom, a telecom ops room, a math classroom, a library, a design studio, a workshop, and a mail counter.
+- **Ten buildings** around a fountain courtyard: Résumé Hall, Apple, SciPlay, Saatva, AT&T, Huston-Tillotson, Eastern University, Freelance Studio, Recent Projects, and the Post Office. The facades and rooms are larger than the original arcade build.
+- **Themed interiors** — a reception lobby; Apple's open-plan office with people working at desks; two university lecture halls where professors point at chalkboards full of mathematics and statistics; SciPlay's slot-machine game room with patrons playing; Saatva's mattress showroom with priced beds; AT&T's network operations room; an art studio crossed with a quant desk, with big stock-chart screens and time-series notes pinned to the walls; Recent Projects' workbench with GPUs and half-built PCs; and the Post Office counter.
 - **Reading boards** across from every door, with dates, résumé bullets, and tag chips. Approach the board and a parchment panel fades in with the same information, including links.
 - **Professors** in both university rooms, standing at the board with a pointer stick.
 - **Scooter girls** — DeVon's daughters, Nezuko and the cat girl, riding around the fountain; walk up and press E to chat.
