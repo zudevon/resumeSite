@@ -26,6 +26,7 @@ Progress (“Explored X / 10”) is remembered in `localStorage`.
 - **Professors** in both university rooms, standing at the board with a pointer stick.
 - **Scooter girls** — DeVon's daughters, Nezuko and the cat girl, riding around the fountain; walk up and press E to chat.
 - **Tour guide** — a suited host by the fountain who introduces the neighbourhood, explains that the whole town is the résumé, and points out where each chapter lives.
+- **Mail carrier** — beside the guide, with a pigeon that ferries letters to the Post Office. Press E to compose a letter; the form opens your mail app with a message addressed to devonrasch@gmail.com.
 - **Pug** — a small fawn pug who trots aimlessly around the fountain courtyard, sniffing and wandering.
 - **Neighbourhood backdrop** — cottages with picket fences and porches, a loop road with sidewalks, street lamps, parked cars, and a tree-lined midground, all surrounded by a hazy city skyline in the distance.
 - **Exterior detail** for every building: lanterns, awnings, campus banners, rooftop dishes, porches, parcels, and more.

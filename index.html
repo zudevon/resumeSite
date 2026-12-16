@@ -57,10 +57,28 @@
   .tour-name { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
   .tour-text { margin: 6px 0 8px; font-size: 14px; line-height: 1.5; color: var(--text); }
   .tour-hint { font-size: 11px; color: var(--muted); }
+
+  /* Mail carrier form */
+  .mail { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 76px); right: max(16px, env(safe-area-inset-right, 0px)); width: min(400px, 43vw); max-height: calc(100vh - 190px); overflow-y: auto; background: linear-gradient(180deg, #f8efdd, #ecdec2); color: #1b2430; border: 1px solid rgba(90,58,30,.4); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.4); padding: 18px 20px 16px; opacity: 0; transform: translateY(12px); transition: opacity .25s ease, transform .25s ease; pointer-events: none; }
+  .mail.on { opacity: 1; transform: none; pointer-events: auto; }
+  .mail-close { position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(27,36,48,.1); color: #1b2430; font: 700 18px/1 system-ui, sans-serif; cursor: pointer; }
+  .mail-kicker { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #8a5a2b; font-weight: 700; }
+  .mail h2 { margin: 4px 0 6px; font-size: 22px; line-height: 1.15; }
+  .mail-note { margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: #4a5868; }
+  .mail-note a { color: #8a4a12; font-weight: 600; }
+  .mail label { display: block; margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6d5a3a; }
+  .mail input, .mail textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px; border: 1px solid rgba(90,58,30,.35); border-radius: 8px; background: rgba(255,255,255,.65); color: #1b2430; font: 14px/1.4 system-ui, sans-serif; }
+  .mail input:focus, .mail textarea:focus { outline: 2px solid rgba(242,184,75,.85); outline-offset: 1px; }
+  .mail textarea { resize: vertical; min-height: 86px; }
+  .mail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
+  .mail-send { border: 0; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font: 700 13px system-ui, sans-serif; padding: 9px 16px; cursor: pointer; }
+  .mail-direct { font-size: 12px; color: #8a4a12; font-weight: 600; }
+  .mail-status { margin: 10px 0 0; font-size: 12px; color: #3f6b4a; min-height: 1em; }
   @media (max-width: 720px) {
     .panel { top: auto; left: 16px; right: 16px; width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); max-height: 44vh; }
     .keys { white-space: normal; max-width: 92vw; text-align: center; }
     .tour { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); width: calc(100vw - 32px); }
+    .mail { top: auto; left: 16px; right: 16px; width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 116px); max-height: 55vh; }
   }
 </style>
 </head>
@@ -99,6 +117,24 @@
   <p class="tour-text" id="tourText"></p>
   <div class="tour-hint" id="tourHint"></div>
 </div>
+
+<section class="mail" id="mail" role="dialog" aria-modal="true" aria-labelledby="mailTitle">
+  <button class="mail-close" id="mailClose" type="button" aria-label="Close">×</button>
+  <div class="mail-kicker">Post Office · Lumen Hollow</div>
+  <h2 id="mailTitle">Send DeVon a letter</h2>
+  <p class="mail-note">My pigeon will carry it across the square. You can also email
+    <a href="mailto:devonrasch@gmail.com">devonrasch@gmail.com</a> directly.</p>
+  <form id="mailForm">
+    <label>Your name<input id="mailName" type="text" maxlength="80" autocomplete="name" placeholder="Optional"></label>
+    <label>Your email<input id="mailFrom" type="email" maxlength="120" autocomplete="email" placeholder="Optional — so DeVon can reply"></label>
+    <label>Message<textarea id="mailBody" rows="4" maxlength="2000" required placeholder="Hi DeVon..."></textarea></label>
+    <div class="mail-actions">
+      <button type="submit" class="mail-send">Send with the pigeon</button>
+      <a class="mail-direct" href="mailto:devonrasch@gmail.com?subject=Hello%20from%20Lumen%20Hollow">Open mail app</a>
+    </div>
+    <p class="mail-status" id="mailStatus" role="status"></p>
+  </form>
+</section>
 
 <div class="stick" id="stick" aria-hidden="true"><div class="knob" id="knob"></div></div>
 <button class="act" id="act" type="button">Enter</button>
@@ -1545,6 +1581,169 @@
   scene.add(guideRing);
   outsideObs.push({ x: GUIDE_POS.x, z: GUIDE_POS.z, r: 0.5 });
 
+  // ---------- Mail carrier and his pigeon ----------
+  const MAILMAN_POS = { x: 4.5, z: 2.6 };
+  const mailman = new THREE.Group();
+  mailman.position.set(MAILMAN_POS.x, 0, MAILMAN_POS.z);
+  mailman.rotation.y = Math.atan2(-MAILMAN_POS.x, 4 - MAILMAN_POS.z);
+  scene.add(mailman);
+
+  const postalBlue = stdMat(0x2f5fa8, { roughness: .8 });
+  const postalNavy = stdMat(0x22324a, { roughness: .85 });
+  const postalSkin = stdMat(0xa9714c, { roughness: .7 });
+  const postalHair = stdMat(0x1d1611, { roughness: .95 });
+  const postalShoe = stdMat(0x3a2a20, { roughness: .6 });
+  const satchelBrown = stdMat(0x6b4325, { roughness: .85 });
+  const letterWhite = stdMat(0xf7f4ec, { roughness: .8 });
+
+  function mailPart(geo, mat, x, y, z) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true; m.receiveShadow = true;
+    mailman.add(m);
+    return m;
+  }
+  // Legs and dark shoes
+  for (const lx of [-0.17, 0.17]) {
+    mailPart(new THREE.CylinderGeometry(0.11, 0.1, 0.8, 10), postalNavy, lx, 0.48, 0);
+    mailPart(new THREE.BoxGeometry(0.22, 0.13, 0.42), postalShoe, lx, 0.07, 0.08);
+  }
+  // Postal shirt, belt, arms
+  mailPart(new THREE.CapsuleGeometry(0.35, 0.62, 6, 12), postalBlue, 0, 1.23, 0);
+  mailPart(new THREE.CylinderGeometry(0.355, 0.355, 0.08, 16), postalNavy, 0, 0.94, 0);
+  for (const ax of [-0.46, 0.46]) {
+    const arm = mailPart(new THREE.CylinderGeometry(0.09, 0.085, 0.72, 8), postalBlue, ax, 1.2, 0.02);
+    arm.rotation.z = ax < 0 ? -0.1 : 0.1;
+    mailPart(new THREE.SphereGeometry(0.085, 10, 8), postalSkin, ax * 1.1, 0.84, 0.04);
+  }
+  // Head, eyes, smile
+  mailPart(new THREE.SphereGeometry(0.28, 20, 16), postalSkin, 0, 1.96, 0.02);
+  for (const ex of [-0.09, 0.09]) mailPart(new THREE.SphereGeometry(0.027, 8, 6), stdMat(0x241a12), ex, 2.0, 0.27);
+  mailPart(new THREE.BoxGeometry(0.13, 0.02, 0.02), stdMat(0x5a2a20), 0, 1.87, 0.28);
+  // Peaked postal cap with a gold badge
+  mailPart(new THREE.SphereGeometry(0.3, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), postalNavy, 0, 2.12, -0.01);
+  mailPart(new THREE.CylinderGeometry(0.305, 0.305, 0.09, 18), postalNavy, 0, 2.12, -0.01);
+  mailPart(new THREE.BoxGeometry(0.34, 0.035, 0.2), stdMat(0x121820, { roughness: .5 }), 0, 2.1, 0.27);
+  mailPart(new THREE.BoxGeometry(0.075, 0.06, 0.02), stdMat(0xf2b84b, { metalness: .6, roughness: .3 }), 0, 2.2, 0.29);
+  // Satchel and strap
+  mailPart(new THREE.BoxGeometry(0.38, 0.34, 0.16), satchelBrown, 0.4, 0.96, -0.14);
+  const strap = mailPart(new THREE.BoxGeometry(0.08, 0.95, 0.04), satchelBrown, 0.12, 1.3, 0.3);
+  strap.rotation.z = 0.62;
+  // Letter in hand
+  const handLetter = mailPart(new THREE.BoxGeometry(0.24, 0.15, 0.02), letterWhite, -0.5, 0.86, 0.18);
+  handLetter.rotation.z = 0.18;
+
+  const mailLabelTex = canvasTex(512, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(12,21,34,.88)';
+    g.fillRect(10, 22, w - 20, 84);
+    g.strokeStyle = '#8fb8e8'; g.lineWidth = 4;
+    g.strokeRect(10, 22, w - 20, 84);
+    g.fillStyle = '#bcd8f5';
+    g.font = 'bold 44px system-ui, Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('MAIL CARRIER', w / 2, 66);
+  }, null);
+  const mailLabel = new THREE.Sprite(new THREE.SpriteMaterial({ map: mailLabelTex, transparent: true, depthWrite: false }));
+  mailLabel.scale.set(2.3, 0.55, 1);
+  mailLabel.position.set(0, 2.95, 0);
+  mailman.add(mailLabel);
+
+  const mailRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.8, 40), ringMat);
+  mailRing.rotation.x = -Math.PI / 2;
+  mailRing.position.set(MAILMAN_POS.x, 0.07, MAILMAN_POS.z);
+  scene.add(mailRing);
+
+  // Parcel stack at his feet
+  const parcelMat = stdMat(0xc9a26b, { roughness: .9 });
+  const parcelTape = stdMat(0x8a5a2b, { roughness: .8 });
+  for (const b of [[5.25, 0.3, 2.0, 0.55], [5.25, 0.78, 2.0, 0.4]]) {
+    const parcel = new THREE.Mesh(new THREE.BoxGeometry(b[3], b[3], b[3]), parcelMat);
+    parcel.position.set(b[0], b[1], b[2]);
+    parcel.castShadow = true; parcel.receiveShadow = true;
+    scene.add(parcel);
+    const tape = new THREE.Mesh(new THREE.BoxGeometry(b[3] + 0.02, b[3] + 0.02, 0.06), parcelTape);
+    tape.position.set(b[0], b[1], b[2]);
+    scene.add(tape);
+  }
+  outsideObs.push({ x: MAILMAN_POS.x, z: MAILMAN_POS.z, r: 0.5 });
+  outsideObs.push({ x: 5.25, z: 2.0, r: 0.5 });
+
+  // The pigeon loops between the mail carrier and the Post Office door.
+  const postStation = stations.find(st => st.key === 'post') || stations[stations.length - 1];
+  const PIGEON_A = new THREE.Vector3(MAILMAN_POS.x + 0.65, 1.9, MAILMAN_POS.z + 0.35);
+  const PIGEON_B = new THREE.Vector3(postStation.x, 2.4, postStation.z);
+  const pigeon = new THREE.Group();
+  pigeon.position.copy(PIGEON_A);
+  scene.add(pigeon);
+  const pigeonGray = stdMat(0xb8bec6, { roughness: .8 });
+  const pigeonDark = stdMat(0x4a525c, { roughness: .85 });
+  const pigeonWhite = stdMat(0xf2f3f2, { roughness: .8 });
+  const beakOrange = stdMat(0xd98a2b, { roughness: .6 });
+
+  const pigeonBody = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10), pigeonGray);
+  pigeonBody.scale.set(0.9, 0.85, 1.45);
+  pigeonBody.castShadow = true;
+  pigeon.add(pigeonBody);
+  const pigeonHead = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), pigeonDark);
+  pigeonHead.position.set(0, 0.1, 0.24);
+  pigeon.add(pigeonHead);
+  const pigeonBeak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1, 6), beakOrange);
+  pigeonBeak.rotation.x = Math.PI / 2;
+  pigeonBeak.position.set(0, 0.08, 0.36);
+  pigeon.add(pigeonBeak);
+  for (const ex of [-0.05, 0.05]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), stdMat(0x1b1410));
+    eye.position.set(ex, 0.13, 0.31);
+    pigeon.add(eye);
+  }
+  const pigeonTail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.26), pigeonDark);
+  pigeonTail.position.set(0, 0.02, -0.32);
+  pigeonTail.rotation.x = -0.2;
+  pigeon.add(pigeonTail);
+  const pigeonWings = [];
+  for (const wx of [-0.13, 0.13]) {
+    const wing = new THREE.Group();
+    wing.position.set(wx, 0.02, 0);
+    const feather = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 0.22), pigeonGray);
+    feather.position.x = wx < 0 ? -0.19 : 0.19;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.045, 0.06), pigeonWhite);
+    bar.position.set(wx < 0 ? -0.19 : 0.19, 0, -0.02);
+    wing.add(feather, bar);
+    pigeon.add(wing);
+    pigeonWings.push(wing);
+  }
+  const pigeonLetter = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.12), letterWhite);
+  pigeonLetter.position.set(0, 0.02, 0.4);
+  pigeonLetter.rotation.x = 0.15;
+  pigeon.add(pigeonLetter);
+  // Feet tucked under the body while flying
+  for (const fx of [-0.06, 0.06]) {
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.1), beakOrange);
+    foot.position.set(fx, -0.15, -0.02);
+    pigeon.add(foot);
+  }
+
+  function updatePigeon(dt, t) {
+    const cycle = (t * 0.14) % 2;
+    const leg = cycle < 1 ? cycle : 2 - cycle;
+    const s = leg * leg * (3 - 2 * leg);
+    const x = PIGEON_A.x + (PIGEON_B.x - PIGEON_A.x) * s;
+    const z = PIGEON_A.z + (PIGEON_B.z - PIGEON_A.z) * s;
+    const y = PIGEON_A.y + (PIGEON_B.y - PIGEON_A.y) * s + Math.sin(Math.PI * leg) * 2.2;
+    pigeon.position.set(x, y + Math.sin(t * 6) * 0.04, z);
+    const dir = cycle < 1 ? 1 : -1;
+    const dx = (PIGEON_B.x - PIGEON_A.x) * dir;
+    const dz = (PIGEON_B.z - PIGEON_A.z) * dir;
+    const want = Math.atan2(dx, dz);
+    let turn = want - pigeon.rotation.y;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    pigeon.rotation.y += turn * Math.min(1, dt * 6);
+    const flap = Math.sin(t * 22) * 0.65;
+    pigeonWings[0].rotation.z = flap;
+    pigeonWings[1].rotation.z = -flap;
+  }
+
   // ---------- Pug, aimlessly trotting around the courtyard ----------
   const pugGroup = new THREE.Group();
   pugGroup.position.set(-2.6, 0, 3.0);
@@ -1689,6 +1888,13 @@
       pugGroup.position.x = GUIDE_POS.x + (gdx / dd) * 0.8;
       pugGroup.position.z = GUIDE_POS.z + (gdz / dd) * 0.8;
     }
+    const mdx = pugGroup.position.x - MAILMAN_POS.x, mdz = pugGroup.position.z - MAILMAN_POS.z;
+    const md = Math.hypot(mdx, mdz);
+    if (md < 1.25) {
+      const dd = Math.max(md, 0.001);
+      pugGroup.position.x = MAILMAN_POS.x + (mdx / dd) * 1.25;
+      pugGroup.position.z = MAILMAN_POS.z + (mdz / dd) * 1.25;
+    }
     const pdx = pugGroup.position.x - player.position.x, pdz = pugGroup.position.z - player.position.z;
     const pd = Math.hypot(pdx, pdz);
     if (pd < 0.85) {
@@ -1751,6 +1957,7 @@
   let toastTimer = 0;
   let camSnap = true; // snap instead of lerping across the 1,000-unit gap between town and rooms
   let tourOpen = false, tourIdx = 0;
+  let mailOpen = false;
 
   const promptEl = document.getElementById('prompt');
   const counter = document.getElementById('counter');
@@ -1761,6 +1968,10 @@
   const tourEl = document.getElementById('tour');
   const tourTextEl = document.getElementById('tourText');
   const tourHintEl = document.getElementById('tourHint');
+  const mailEl = document.getElementById('mail');
+  const mailForm = document.getElementById('mailForm');
+  const mailStatus = document.getElementById('mailStatus');
+  const mailCloseBtn = document.getElementById('mailClose');
   const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
   function jump() {
@@ -1801,6 +2012,43 @@
   }
   function closeTour() { tourOpen = false; tourEl.classList.remove('on'); }
 
+  // ---------- Mail carrier form ----------
+  function openMail() {
+    if (tourOpen) closeTour();
+    mailOpen = true;
+    mailEl.classList.add('on');
+    mailStatus.textContent = '';
+    for (const k in keys) keys[k] = false;
+    stickVec.x = 0; stickVec.y = 0;
+    if (window.matchMedia('(pointer: fine)').matches) {
+      setTimeout(() => { const el = document.getElementById('mailName'); if (el && mailOpen) el.focus(); }, 60);
+    }
+  }
+  function closeMail() {
+    mailOpen = false;
+    mailEl.classList.remove('on');
+  }
+  function buildMailto(name, from, message) {
+    const subject = 'A letter from Lumen Hollow' + (name ? ' — ' + name : '');
+    const body = message + '\n\n— ' + (name || 'A visitor') + (from ? '\n' + from : '') +
+      '\n\nSent from Lumen Hollow (devonrasch.com)';
+    return 'mailto:' + EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  }
+  function submitMail(e) {
+    e.preventDefault();
+    const name = document.getElementById('mailName').value.trim();
+    const from = document.getElementById('mailFrom').value.trim();
+    const message = document.getElementById('mailBody').value.trim();
+    if (!message) {
+      mailStatus.textContent = 'Write a message and the pigeon will take it.';
+      return;
+    }
+    mailStatus.textContent = 'The pigeon is off — your mail app should open with the letter.';
+    window.location.href = buildMailto(name, from, message);
+  }
+  mailForm.addEventListener('submit', submitMail);
+  mailCloseBtn.addEventListener('click', closeMail);
+
   // Fill the on-screen reading panel. It opens by proximity, so the player
   // never has to line the camera up with the board.
   function fillPanel(s) {
@@ -1828,6 +2076,10 @@
 
   const BLOCKED_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
   window.addEventListener('keydown', (e) => {
+    if (mailOpen) {
+      if (e.code === 'Escape') { closeMail(); e.preventDefault(); }
+      return;
+    }
     if (BLOCKED_KEYS.includes(e.code)) e.preventDefault();
     keys[e.code] = true;
     if (e.repeat) return;
@@ -1845,7 +2097,7 @@
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
   let dragging = false, lastX = 0;
-  canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; });
+  canvas.addEventListener('pointerdown', (e) => { if (mailOpen) return; dragging = true; lastX = e.clientX; });
   window.addEventListener('pointerup', () => { dragging = false; });
   window.addEventListener('pointermove', (e) => {
     if (!dragging) return;
@@ -1879,7 +2131,7 @@
   stick.addEventListener('pointerup', releaseStick);
   stick.addEventListener('pointercancel', releaseStick);
   actBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (tourOpen) advanceTour(); else interact(); });
-  jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
+  jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!mailOpen) jump(); });
 
   // ---------- Entering and leaving ----------
   function nearestStation() {
@@ -1924,13 +2176,12 @@
     const line = g.lines[g.lineIdx++ % g.lines.length];
     showToast(`${g.name}: “${line}”`);
   }
-  function nearGuide() {
-    return mode === 'out' &&
-      Math.hypot(player.position.x - GUIDE_POS.x, player.position.z - GUIDE_POS.z) < 3.2;
-  }
   function interact() {
     if (mode === 'out') {
-      if (nearGuide()) { openTour(0); return; }
+      const dm = Math.hypot(player.position.x - MAILMAN_POS.x, player.position.z - MAILMAN_POS.z);
+      const dg = Math.hypot(player.position.x - GUIDE_POS.x, player.position.z - GUIDE_POS.z);
+      if (dm < 3.0 && dm <= dg) { openMail(); return; }
+      if (dg < 3.2) { openTour(0); return; }
       const g = nearestGirl();
       if (g) { talkToGirl(g); return; }
       const s = nearestStation();
@@ -1982,10 +2233,10 @@
   }
 
   function update(dt, t) {
-    const fwdIn = ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0) - stickVec.y;
-    const sideIn = ((keys.KeyD) ? 1 : 0) - ((keys.KeyA) ? 1 : 0) + stickVec.x;
-    if (keys.ArrowLeft) yaw -= dt * 2.2;
-    if (keys.ArrowRight) yaw += dt * 2.2;
+    const fwdIn = mailOpen ? 0 : ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0) - stickVec.y;
+    const sideIn = mailOpen ? 0 : ((keys.KeyD) ? 1 : 0) - ((keys.KeyA) ? 1 : 0) + stickVec.x;
+    if (!mailOpen && keys.ArrowLeft) yaw -= dt * 2.2;
+    if (!mailOpen && keys.ArrowRight) yaw += dt * 2.2;
 
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     const rx = -fz, rz = fx;
@@ -2061,11 +2312,23 @@
     guideLabel.position.y = 2.95 + Math.sin(t * 2) * 0.05;
     if (tourOpen && (mode !== 'out' || guideDist > 4.6)) closeTour();
 
+    // Mail carrier: turn toward the player, bob the label, close the form if they leave.
+    const mailDist = Math.hypot(player.position.x - MAILMAN_POS.x, player.position.z - MAILMAN_POS.z);
+    if (mode === 'out' && mailDist < 6) {
+      const want = Math.atan2(player.position.x - MAILMAN_POS.x, player.position.z - MAILMAN_POS.z);
+      let turn = want - mailman.rotation.y;
+      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      mailman.rotation.y += turn * Math.min(1, dt * 6);
+    }
+    mailLabel.position.y = 2.95 + Math.sin(t * 2 + 1) * 0.05;
+    if (mailOpen && (mode !== 'out' || mailDist > 4.6)) closeMail();
+
     // Prompt
     const tap = isCoarse ? 'tap Enter' : 'press E';
     let text = '';
     if (mode === 'out') {
-      if (tourOpen) text = '';
+      if (tourOpen || mailOpen) text = '';
+      else if (mailDist < 3.0 && mailDist <= guideDist) text = `Send DeVon a letter · ${tap}`;
       else if (guideDist < 3.2) text = `Talk to the tour guide · ${tap}`;
       else {
         const g = nearestGirl();
@@ -2080,8 +2343,15 @@
     }
     promptEl.textContent = text;
     promptEl.classList.toggle('on', !!text);
-    actBtn.textContent = tourOpen ? 'Next' : 'Enter';
-    actBtn.hidden = tourOpen ? false : !text;
+    if (mailOpen) {
+      actBtn.hidden = true;
+    } else if (tourOpen) {
+      actBtn.textContent = 'Next';
+      actBtn.hidden = false;
+    } else {
+      actBtn.textContent = 'Enter';
+      actBtn.hidden = !text;
+    }
 
     ringMat.opacity = 0.45 + 0.3 * Math.sin(t * 3);
     for (const c of clouds) {
@@ -2090,6 +2360,7 @@
     }
     updateGirls(dt, t);
     updatePug(dt, t);
+    updatePigeon(dt, t);
     updateWaterfall(t);
   }
 
@@ -2097,7 +2368,7 @@
   let tourSeen = false;
   try { tourSeen = localStorage.getItem('lumen-hollow-tour-seen') === '1'; } catch (e) {}
   setTimeout(() => {
-    if (!tourSeen && !tourOpen && mode === 'out' &&
+    if (!tourSeen && !tourOpen && !mailOpen && mode === 'out' &&
         Math.hypot(player.position.x - GUIDE_POS.x, player.position.z - GUIDE_POS.z) < 6) {
       openTour(0);
     }
